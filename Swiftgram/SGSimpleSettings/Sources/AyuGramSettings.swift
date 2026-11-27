@@ -187,6 +187,18 @@ public struct AyuGramExtraSettings: Codable, Equatable {
     /// Daily anonymous ping with the build, install source and signing certificate.
     public var anonymousStats = true
     public var chatCopilot = true
+    /// Streamer Mode: hide sensitive content from screen capture and recordings.
+    public var streamerMode = false
+    /// Use monospace font for messages.
+    public var monoFont = false
+    /// Enable Message Shot (screenshot messages with branding).
+    public var messageShot = false
+    /// Show GIF playback controls.
+    public var gifControls = true
+    /// Enable seeking in voice and round video messages.
+    public var voiceSeeking = true
+    /// Fetch stickerpack author information.
+    public var stickerpackAuthor = true
     /// Keeps the app running in the background with silent audio and posts local notifications: 0 off, -1 always, else minutes after leaving the app.
 
     public var sendsSilently: Bool {
@@ -218,6 +230,12 @@ public struct AyuGramExtraSettings: Codable, Equatable {
         self.confirmReadReceipt = try container.decodeIfPresent(Bool.self, forKey: .confirmReadReceipt) ?? defaults.confirmReadReceipt
         self.anonymousStats = try container.decodeIfPresent(Bool.self, forKey: .anonymousStats) ?? defaults.anonymousStats
         self.chatCopilot = try container.decodeIfPresent(Bool.self, forKey: .chatCopilot) ?? defaults.chatCopilot
+        self.streamerMode = try container.decodeIfPresent(Bool.self, forKey: .streamerMode) ?? defaults.streamerMode
+        self.monoFont = try container.decodeIfPresent(Bool.self, forKey: .monoFont) ?? defaults.monoFont
+        self.messageShot = try container.decodeIfPresent(Bool.self, forKey: .messageShot) ?? defaults.messageShot
+        self.gifControls = try container.decodeIfPresent(Bool.self, forKey: .gifControls) ?? defaults.gifControls
+        self.voiceSeeking = try container.decodeIfPresent(Bool.self, forKey: .voiceSeeking) ?? defaults.voiceSeeking
+        self.stickerpackAuthor = try container.decodeIfPresent(Bool.self, forKey: .stickerpackAuthor) ?? defaults.stickerpackAuthor
     }
 }
 

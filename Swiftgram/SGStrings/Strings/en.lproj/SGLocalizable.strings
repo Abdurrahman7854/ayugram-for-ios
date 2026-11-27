@@ -913,3 +913,16 @@
 "Ayu.Prerelease.Title" = "This is a beta dev build of AyuGram, you don't have access to it";
 "Ayu.Prerelease.Text" = "Go to the last released build of AyuGram in t.me/ayugramiosupdates";
 "Ayu.Prerelease.Open" = "Open t.me/ayugramiosupdates";
+
+"Ayu.StreamerMode" = "Streamer Mode";
+"Ayu.StreamerModeInfo" = "Hides sensitive content from screen recordings and screenshots. Automatically enables when screen recording starts.";
+"Ayu.MonoFont" = "Monospace Font";
+"Ayu.MonoFontInfo" = "Use monospace font for messages in chats.";
+"Ayu.MessageShot" = "Message Shot";
+"Ayu.MessageShotInfo" = "Create beautiful screenshots of messages with AyuGram branding for sharing.";
+"Ayu.GifControls" = "GIF Controls";
+"Ayu.VoiceSeeking" = "Voice Seeking";
+"Ayu.VoiceSeekingInfo" = "Enable seeking scrubber for voice and round video messages.";
+"Ayu.StickerpackAuthor" = "Stickerpack Author";
+"Ayu.StickerpackAuthorInfo" = "Show stickerpack author information when viewing sticker packs.";
+"StickerPack_AuthorPrefix" = "By";

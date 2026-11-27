@@ -555,7 +555,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     let canReadHistory = Promise<Bool>()
     private var canReadHistoryValue: Bool = false
     private var canReadHistoryDisposable: Disposable?
-    
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     var suspendReadingReactions: Bool = false {
         didSet {
             if self.suspendReadingReactions != oldValue {
@@ -881,7 +883,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
         
         let presentationData = updatedPresentationData.initial
-        self.currentPresentationData = ChatPresentationData(theme: ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper), fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0)
+        self.currentPresentationData = ChatPresentationData(theme: ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper), fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0, monoFont: AyuGramSettings.shared.extra.monoFont)
         
         self.chatPresentationDataPromise = Promise()
         
@@ -1019,6 +1021,27 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         let _ = self.view
 
         self.addSubnode(self.listView)
+
+        // Apply Streamer Mode protection to chat history list
+        if AyuGramSettings.shared.extra.streamerMode {
+            self.setupStreamerModeProtection()
+        }
+
+        // Observe Streamer Mode changes (screen recording detection)
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self, let userInfo = notification.userInfo, let isProtected = userInfo["isProtected"] as? Bool else { return }
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        // Observe Streamer Mode setting changes
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
 
         if rotated {
             self.transform = CATransform3DMakeRotation(CGFloat(Double.pi), 0.0, 0.0, 1.0)
@@ -1332,7 +1355,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.loadNextGenericReactionEffect(context: context)
     }
     
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.listView.layer, isProtected)
+    }
+
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.historyDisposable.dispose()
         self.readHistoryDisposable.dispose()
         self.interactiveReadActionDisposable?.dispose()
@@ -2686,7 +2726,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     didSetPresentationData = true
                     
                     let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-                    let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)
+                    let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale, monoFont: AyuGramSettings.shared.extra.monoFont)
                     
                     strongSelf.currentPresentationData = chatPresentationData
                     

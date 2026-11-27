@@ -1108,6 +1108,22 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     AyuGramPluginManager.shared.menuTapped(item, payload: ["peerId": String(message.id.peerId.toInt64()), "messageId": Int(message.id.id), "text": message.text, "isOutgoing": !message.flags.contains(.Incoming)])
                 })))
             }
+
+            // Message Shot
+            if AyuGramSettings.shared.extra.messageShot {
+                actions.append(.action(ContextMenuActionItem(text: i18n("Ayu.MessageShot", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in
+                    generateTintedImage(image: UIImage(systemName: "camera.viewfinder"), color: theme.actionSheet.primaryTextColor)
+                }, action: { _, complete in
+                    complete(.default)
+                    Queue.mainQueue().after(0.2) {
+                        let _ = ayuGramTakeMessageShot(context: context, message: message, present: { controller in
+                            controllerInteraction.presentControllerInCurrent(controller, nil)
+                        }, share: { controller in
+                            controllerInteraction.navigationController()?.present(controller, animated: true)
+                        })
+                    }
+                })))
+            }
         }
         if messages.count == 1, message.ayuHistory != nil {
             actions.append(.action(ContextMenuActionItem(text: i18n("Ayu.History", chatPresentationInterfaceState.strings.baseLanguageCode), icon: { theme in

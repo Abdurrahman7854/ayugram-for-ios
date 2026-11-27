@@ -23,6 +23,7 @@ import TelegramNotices
 import TelegramUIPreferences
 import CheckNode
 import AppBundle
+import SGSimpleSettings
 import ChatControllerInteraction
 import InvisibleInkDustNode
 import MediaPickerUI
@@ -758,7 +759,7 @@ private final class SparseItemGridBindingImpl: SparseItemGridBinding, ListShimme
         self.strings = presentationData.strings
 
         let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0)
+        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0, monoFont: AyuGramSettings.shared.extra.monoFont)
 
         self.checkNodeTheme = CheckNodeTheme(theme: presentationData.theme, style: .overlay, hasInset: true)
     }
@@ -767,7 +768,7 @@ private final class SparseItemGridBindingImpl: SparseItemGridBinding, ListShimme
         self.strings = presentationData.strings
 
         let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0)
+        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0, monoFont: AyuGramSettings.shared.extra.monoFont)
 
         self.checkNodeTheme = CheckNodeTheme(theme: presentationData.theme, style: .overlay, hasInset: true)
     }
@@ -1296,6 +1297,10 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
     private let stateTag: EngineMessage.Tags
     private var storedStateDisposable: Disposable?
 
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     private weak var currentGestureItem: SparseItemGridDisplayItem?
 
     private var presentationData: PresentationData
@@ -1404,6 +1409,9 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
         self.listMaskView.isHidden = true
 
         super.init()
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
 
         if self.initialMessageIndex != nil {
             self.didSetReady = true
@@ -1859,10 +1867,46 @@ public final class PeerInfoVisualMediaPaneNode: ASDisplayNode, PeerInfoPaneNode,
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.listDisposable.dispose()
         self.hiddenMediaDisposable?.dispose()
         self.animationTimer?.invalidate()
         self.presentationDataDisposable?.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.layer, isProtected)
+        setLayerDisableScreenshots(self.itemGrid.layer, isProtected)
+        setLayerDisableScreenshots(self.contextGestureContainerNode.layer, isProtected)
+        setLayerDisableScreenshots(self.listBackgroundView.layer, isProtected)
+        setLayerDisableScreenshots(self.listMaskView.layer, isProtected)
     }
 
     public func loadHole(anchor: SparseItemGrid.HoleAnchor, at location: SparseItemGrid.HoleLocation) -> Signal<Never, NoError> {

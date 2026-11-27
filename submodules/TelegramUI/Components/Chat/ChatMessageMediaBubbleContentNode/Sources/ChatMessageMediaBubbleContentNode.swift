@@ -16,6 +16,7 @@ import ChatMessageInteractiveMediaNode
 import ChatControllerInteraction
 import InvisibleInkDustNode
 import TelegramUniversalVideoContent
+import SGSimpleSettings
 
 public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
     override public var supportsMosaic: Bool {
@@ -26,7 +27,11 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
     private var selectionNode: GridMessageSelectionNode?
     private var highlightedState: Bool = false
     
-    private var media: EngineRawMedia?
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+        private var media: EngineRawMedia?
     private var mediaIndex: Int?
     private var automaticPlayback: Bool?
     
@@ -43,6 +48,9 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
         
         self.addSubnode(self.interactiveImageNode)
         
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
         self.interactiveImageNode.activateLocalContent = { [weak self] mode in
             guard let self, let item = self.item else {
                 return
@@ -639,5 +647,44 @@ public class ChatMessageMediaBubbleContentNode: ChatMessageBubbleContentNode {
             return self.interactiveImageNode.dateAndStatusNode
         }
         return nil
+    }
+
+    deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.layer, isProtected)
+        setLayerDisableScreenshots(self.interactiveImageNode.layer, isProtected)
+        if let selectionNode = self.selectionNode {
+            setLayerDisableScreenshots(selectionNode.layer, isProtected)
+        }
     }
 }

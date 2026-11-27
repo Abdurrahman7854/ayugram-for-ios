@@ -19,6 +19,7 @@ import ChatControllerInteraction
 import TelegramUIPreferences
 import ChatHistoryEntry
 import MosaicLayout
+import SGSimpleSettings
 
 public final class ChatSendContactMessageContextPreview: UIView, ChatSendMessageContextScreenMediaPreview {
     private let context: AccountContext
@@ -414,7 +415,8 @@ public final class ChatSendGroupMediaMessageContextPreview: UIView, ChatSendMess
                 nameDisplayOrder: presentationData.nameDisplayOrder,
                 disableAnimations: false,
                 largeEmoji: false,
-                chatBubbleCorners: presentationData.chatBubbleCorners
+                chatBubbleCorners: presentationData.chatBubbleCorners,
+                monoFont: AyuGramSettings.shared.extra.monoFont
             )
             self.chatPresentationData = chatPresentationData
         }

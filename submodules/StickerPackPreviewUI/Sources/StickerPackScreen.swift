@@ -29,6 +29,7 @@ import GlassBarButtonComponent
 import BundleIconComponent
 import LottieComponent
 import ButtonComponent
+import SGSimpleSettings
 
 private let maxStickersCount = 120
 
@@ -149,6 +150,7 @@ private final class StickerPackContainer: ASDisplayNode {
     private let buttonNode: HighlightableButtonNode
     private let titleNode: ImmediateTextNode
     private var titlePlaceholderNode: ShimmerEffectNode?
+    private let subtitleNode: ImmediateTextNode
     private let titleContainer: ASDisplayNode
     
     private let topContainerNode: ASDisplayNode
@@ -174,6 +176,9 @@ private final class StickerPackContainer: ASDisplayNode {
     private(set) var currentStickerPack: (StickerPackCollectionInfo, [StickerPackItem], Bool)?
     private(set) var currentStickerPacks: [(StickerPackCollectionInfo, [StickerPackItem], Bool)] = []
     private var didReceiveStickerPackResult = false
+
+    private var authorPeer: EnginePeer?
+    private var authorPeerDisposable: Disposable?
     
     private let isReadyValue = Promise<Bool>()
     private var didSetReady = false
@@ -261,7 +266,12 @@ private final class StickerPackContainer: ASDisplayNode {
                 openMention(String(mention[mention.index(after:  mention.startIndex)...]))
             }
         }
-        
+
+        self.subtitleNode = ImmediateTextNode()
+        self.subtitleNode.textAlignment = .center
+        self.subtitleNode.maximumNumberOfLines = 1
+        self.subtitleNode.isUserInteractionEnabled = false
+
         self.titleContainer = ASDisplayNode()
         self.topContainerNode = ASDisplayNode()
         
@@ -288,6 +298,7 @@ private final class StickerPackContainer: ASDisplayNode {
         self.addSubnode(self.gridNode)
         
         self.titleContainer.addSubnode(self.titleNode)
+        self.titleContainer.addSubnode(self.subtitleNode)
         self.addSubnode(self.topContainerNode)
         self.addSubnode(self.titleContainer)
         
@@ -472,6 +483,7 @@ private final class StickerPackContainer: ASDisplayNode {
     
     deinit {
         self.itemsDisposable?.dispose()
+        self.authorPeerDisposable?.dispose()
     }
     
     private var peekGestureRecognizer: PeekControllerGestureRecognizer?
@@ -1694,7 +1706,28 @@ private final class StickerPackContainer: ASDisplayNode {
                 }
                 
                 self.currentStickerPack = (info, items, installed)
-                
+
+                // Fetch author info if stickerpackAuthor setting is enabled
+                if AyuGramSettings.shared.extra.stickerpackAuthor,
+                   info.id.namespace == Namespaces.ItemCollection.CloudStickerPacks,
+                   !info.shortName.isEmpty {
+                    self.authorPeerDisposable?.dispose()
+                    self.authorPeerDisposable = self.context.engine.peers.resolvePeerByName(name: info.shortName, referrer: nil)
+                        |> deliverOnMainQueue
+                        |> start(next: { [weak self] result in
+                            guard let strongSelf = self else { return }
+                            switch result {
+                            case .result(let peer):
+                                if let peer = peer {
+                                    strongSelf.authorPeer = peer
+                                    strongSelf.updateAuthorDisplay()
+                                }
+                            case .progress:
+                                break
+                            }
+                        })
+                }
+
                 if self.titleNode.attributedText == nil {
                     if let titlePlaceholderNode = self.titlePlaceholderNode {
                         self.titlePlaceholderNode = nil
@@ -1796,7 +1829,64 @@ private final class StickerPackContainer: ASDisplayNode {
             self.enqueueTransaction(transaction)
         }
     }
-    
+
+    private func updateAuthorDisplay() {
+        guard let authorPeer = self.authorPeer else {
+            self.subtitleNode.attributedText = nil
+            if let (layout, _, _, _) = self.validLayout {
+                self.updateLayout(layout: layout, transition: .animated(duration: 0.2, curve: .easeInOut))
+            }
+            return
+        }
+
+        let titleFont = Font.semibold(17.0)
+        let subtitleFont = Font.regular(13.0)
+        let theme = self.presentationData.theme
+
+        var authorName = ""
+        switch authorPeer {
+        case let .user(user):
+            if !user.firstName.isEmpty {
+                authorName = user.firstName
+            }
+            if !user.lastName.isEmpty {
+                authorName += authorName.isEmpty ? user.lastName : " \(user.lastName)"
+            }
+            if authorName.isEmpty, let username = user.username {
+                authorName = "@\(username)"
+            }
+        case let .channel(channel):
+            if !channel.title.isEmpty {
+                authorName = channel.title
+            }
+            if authorName.isEmpty, let username = channel.username {
+                authorName = "@\(username)"
+            }
+        case let .legacyGroup(group):
+            if !group.title.isEmpty {
+                authorName = group.title
+            }
+        case let .community(community):
+            if !community.title.isEmpty {
+                authorName = community.title
+            }
+        case .secretChat:
+            break
+        }
+
+        if authorName.isEmpty {
+            self.subtitleNode.attributedText = nil
+        } else {
+            let prefix = self.presentationData.strings.StickerPack_AuthorPrefix
+            let fullText = "\(prefix) \(authorName)"
+            self.subtitleNode.attributedText = NSAttributedString(string: fullText, font: subtitleFont, textColor: theme.actionSheet.primaryTextColor.withAlphaComponent(0.7), paragraphAlignment: .center)
+        }
+
+        if let (layout, _, _, _) = self.validLayout {
+            self.updateLayout(layout: layout, transition: .animated(duration: 0.2, curve: .easeInOut))
+        }
+    }
+
     func reorderAndUpdateEntries(invert: Bool = false) {
         guard let (info, items, _) = self.currentStickerPack else {
             return
@@ -2038,7 +2128,11 @@ private final class StickerPackContainer: ASDisplayNode {
         
         let titleSize = self.titleNode.updateLayout(CGSize(width: layout.size.width - 44.0 * 2.0 - 40.0 - stickerPackHeaderStripInsets(layout: layout), height: .greatestFiniteMagnitude))
         self.titleNode.frame = CGRect(origin: CGPoint(x: floor((-titleSize.width) / 2.0), y: floor((-titleSize.height) / 2.0)), size: titleSize)
-                
+
+        let subtitleSize = self.subtitleNode.updateLayout(CGSize(width: layout.size.width - 44.0 * 2.0 - 40.0 - stickerPackHeaderStripInsets(layout: layout), height: .greatestFiniteMagnitude))
+        let subtitleY = floor((-subtitleSize.height) / 2.0) + titleSize.height + 2.0
+        self.subtitleNode.frame = CGRect(origin: CGPoint(x: floor((-subtitleSize.width) / 2.0), y: subtitleY), size: subtitleSize)
+
         let cancelButtonSize = self.cancelButton.update(
             transition: .immediate,
             component: AnyComponent(GlassBarButtonComponent(

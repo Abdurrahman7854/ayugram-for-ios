@@ -18,6 +18,7 @@ import UndoUI
 import TelegramNotices
 import Markdown
 import TextFormat
+import SGSimpleSettings
 import ChatMessageForwardInfoNode
 import ChatMessageDateAndStatusNode
 import ChatMessageItemCommon
@@ -1482,7 +1483,8 @@ public class ChatMessageInteractiveInstantVideoNode: ASDisplayNode {
             if let current = self.playbackStatusNode {
                 playbackStatusNode = current
             } else {
-                playbackStatusNode = InstantVideoRadialStatusNode(color: UIColor(white: 1.0, alpha: 0.6), hasSeek: !isViewOnceMessage, sparks: isViewOnceMessage)
+                let voiceSeekingEnabled = AyuGramSettings.shared.extra.voiceSeeking
+                playbackStatusNode = InstantVideoRadialStatusNode(color: UIColor(white: 1.0, alpha: 0.6), hasSeek: voiceSeekingEnabled && !isViewOnceMessage, sparks: isViewOnceMessage)
                 playbackStatusNode.alpha = 0.0
                 Queue.mainQueue().after(0.15) {
                     playbackStatusNode.alpha = 1.0

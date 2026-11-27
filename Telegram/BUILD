@@ -320,10 +320,6 @@ filegroup(
 
 # MARK: Swiftgram alternative icons
 alternate_icon_folders = [
-    "AyuClassic",
-    "AyuPurple",
-    "AyuRed",
-    "BlueIcon",
     "New2",
     "New1",
     "BlackIcon",
@@ -354,7 +350,7 @@ alternate_icon_folders = [
     "SGDay"
 ]
 
-composer_icon_folders = ["AyuGram"]
+composer_icon_folders = ["Swiftgram"]
 
 [
     filegroup(

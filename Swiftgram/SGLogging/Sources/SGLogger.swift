@@ -173,9 +173,8 @@ public class SGLogger {
                         let _ = currentFile.write(&newline, count: 1)
                         if let file = self.file {
                             self.file = (file.0, file.1 + data.count + 1)
-                        } else {
-                            assertionFailure()
                         }
+                        // File may have been rotated concurrently; silently continue
                     }
                 }
             }

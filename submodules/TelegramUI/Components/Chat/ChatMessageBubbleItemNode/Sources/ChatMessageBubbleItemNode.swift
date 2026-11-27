@@ -848,6 +848,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     private var bubblelessHeaderViewsNode: TextNode?
     private var nameButtonNode: HighlightTrackingButtonNode?
     private var nameHighlightNode: ASImageNode?
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
     private var viaMeasureNode: TextNode?
     private var nameNavigateButton: NameNavigateButton?
     
@@ -1182,13 +1186,65 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
             strongSelf.updateAbsoluteRectInternal(rect, within: size)
         }
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
     }
-        
+
     required public init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.mainContextSourceNode.contentNode.layer, isProtected)
+        setLayerDisableScreenshots(self.backgroundWallpaperNode.layer, isProtected)
+        setLayerDisableScreenshots(self.backgroundNode.layer, isProtected)
+        setLayerDisableScreenshots(self.shadowNode.layer, isProtected)
+        setLayerDisableScreenshots(self.clippingNode.layer, isProtected)
+        setLayerDisableScreenshots(self.contentContainersWrapperNode.layer, isProtected)
+        if let selectionNode = self.selectionNode {
+            setLayerDisableScreenshots(selectionNode.layer, isProtected)
+        }
+        if let swipeToReplyNode = self.swipeToReplyNode {
+            setLayerDisableScreenshots(swipeToReplyNode.layer, isProtected)
+        }
+        if let deliveryFailedNode = self.deliveryFailedNode {
+            setLayerDisableScreenshots(deliveryFailedNode.layer, isProtected)
+        }
+        for contentNode in self.contentNodes {
+            setLayerDisableScreenshots(contentNode.layer, isProtected)
+        }
     }
 
     override public func updateTrailingItemSpace(_ height: CGFloat, transition: ContainedViewLayoutTransition) {

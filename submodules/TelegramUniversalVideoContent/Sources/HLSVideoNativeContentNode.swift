@@ -10,6 +10,7 @@ import AccountContext
 import UIKitRuntimeUtils
 import RangeSet
 import HLSPlayback
+import SGSimpleSettings
 
 // Plays an adaptive (HLS) video with the native playback controller: qualities chosen per segment, cache first,
 // every byte through MediaBox's own file contexts, parts rendered by ChunkMediaPlayerV2.
@@ -58,7 +59,11 @@ final class HLSVideoNativeContentNode: ASDisplayNode, UniversalVideoContentNode 
     private let approximateDuration: Double
     private let intrinsicDimensions: CGSize
     private let captureProtected: Bool
-    
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     private var enableSound: Bool
     private var requestedBaseRate: Double
     
@@ -219,7 +224,10 @@ final class HLSVideoNativeContentNode: ASDisplayNode, UniversalVideoContentNode 
         
         self.addSubnode(self.imageNode)
         self.addSubnode(self.playerNode)
-        
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
+
         self.imageNode.imageUpdated = { [weak self] _ in
             self?._ready.set(.single(Void()))
         }
@@ -321,6 +329,12 @@ final class HLSVideoNativeContentNode: ASDisplayNode, UniversalVideoContentNode 
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.logSession()
         self.controller.stop()
         self.playlistLoader.cancel()
@@ -329,6 +343,38 @@ final class HLSVideoNativeContentNode: ASDisplayNode, UniversalVideoContentNode 
         self.connectionStatusDisposable?.dispose()
         self.networkTypeDisposable?.dispose()
         self.downloadPriorityDisposables?.forEach { $0.dispose() }
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        if self.captureProtected || isProtected {
+            setLayerDisableScreenshots(self.imageNode.layer, true)
+            setLayerDisableScreenshots(self.playerNode.layer, true)
+        } else {
+            setLayerDisableScreenshots(self.imageNode.layer, false)
+            setLayerDisableScreenshots(self.playerNode.layer, false)
+        }
     }
     
     // MARK: Controller

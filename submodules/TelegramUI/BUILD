@@ -20,13 +20,13 @@ sgdeps = [
     "//Swiftgram/SGProUI:SGProUI",
     "//Swiftgram/SGKeychainBackupManager:SGKeychainBackupManager",
     "//Swiftgram/SGGHSettings:SGGHSettings",
+    "//Swiftgram/ChatControllerImplExtension:ChatControllerImplExtension",
     # "//Swiftgram/SGContentAnalysis:SGContentAnalysis"
 ]
 
 sgsrcs = [
     "//Swiftgram/SGDBReset:SGDBReset",
     "//Swiftgram/SGShowMessageJson:SGShowMessageJson",
-    "//Swiftgram/ChatControllerImplExtension:ChatControllerImplExtension",
     "//Swiftgram/SGSharedAccountContextMigration:SGSharedAccountContextMigration",
     "//Swiftgram/SGOutgoingTranslationLanguageSelection:SGOutgoingTranslationLanguageSelection",
     "//Swiftgram/SGSafariControllerUrlOpening:SGSafariControllerUrlOpening"
@@ -241,7 +241,6 @@ swift_library(
         "//third-party/opus:opus",
         "//submodules/ShareItems:ShareItems",
         "//submodules/ShareItems/Impl:ShareItemsImpl",
-        "//submodules/SettingsUI:SettingsUI",
         "//submodules/UrlHandling:UrlHandling",
         "//submodules/HexColor:HexColor",
         "//submodules/QrCode:QrCode",

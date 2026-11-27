@@ -1795,7 +1795,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }
                 }
             case let .playbackStatus(playbackStatus):
-                (self.waveformView?.componentView as? AudioWaveformComponent.View)?.enableScrubbing = !isViewOnceMessage
+                let voiceSeekingEnabled = AyuGramSettings.shared.extra.voiceSeeking
+                (self.waveformView?.componentView as? AudioWaveformComponent.View)?.enableScrubbing = voiceSeekingEnabled && !isViewOnceMessage
                 
                 if isViewOnceMessage && playbackStatus == .playing {
                     state = .secretTimeout(position: playbackState.position, duration: playbackState.duration, generationTimestamp: playbackState.generationTimestamp, appearance: .init(inset: 1.0 + UIScreenPixel, lineWidth: 2.0 - UIScreenPixel))

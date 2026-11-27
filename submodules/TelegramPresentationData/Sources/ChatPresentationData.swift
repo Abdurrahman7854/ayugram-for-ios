@@ -3,6 +3,7 @@ import UIKit
 import Display
 import TelegramCore
 import TelegramUIPreferences
+import SGSimpleSettings
 
 public final class ChatPresentationThemeData: Equatable {
     public let theme: PresentationTheme
@@ -33,7 +34,8 @@ public final class ChatPresentationData {
     public let chatBubbleCorners: PresentationChatBubbleCorners
     public let animatedEmojiScale: CGFloat
     public let isPreview: Bool
-    
+    public let monoFont: Bool
+
     public let messageFont: UIFont
     public let messageEmojiFont: UIFont
     public let messageBoldFont: UIFont
@@ -45,7 +47,7 @@ public final class ChatPresentationData {
     /// Built here: layouts read this object from several threads, so it is not lazy.
     public let messageTextFonts: ChatMessageTextFonts?
 
-    public init(theme: ChatPresentationThemeData, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool, largeEmoji: Bool, chatBubbleCorners: PresentationChatBubbleCorners, animatedEmojiScale: CGFloat = 1.0, isPreview: Bool = false) {
+    public init(theme: ChatPresentationThemeData, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool, largeEmoji: Bool, chatBubbleCorners: PresentationChatBubbleCorners, animatedEmojiScale: CGFloat = 1.0, isPreview: Bool = false, monoFont: Bool = false) {
         self.theme = theme
         self.fontSize = fontSize
         self.strings = strings
@@ -55,15 +57,26 @@ public final class ChatPresentationData {
         self.chatBubbleCorners = chatBubbleCorners
         self.largeEmoji = largeEmoji
         self.isPreview = isPreview
-        
+        self.monoFont = monoFont
+
         let baseFontSize = fontSize.baseDisplaySize
-        self.messageFont = Font.regular(baseFontSize)
-        self.messageEmojiFont = Font.regular(53.0)
-        self.messageBoldFont = Font.bold(baseFontSize)
-        self.messageItalicFont = Font.italic(baseFontSize)
-        self.messageBoldItalicFont = Font.semiboldItalic(baseFontSize)
-        self.messageFixedFont = Font.monospace(baseFontSize)
-        self.messageBlockQuoteFont = Font.regular(baseFontSize - 1.0)
+        if monoFont {
+            self.messageFont = Font.monospace(baseFontSize)
+            self.messageEmojiFont = Font.monospace(53.0)
+            self.messageBoldFont = Font.semiboldMonospace(baseFontSize)
+            self.messageItalicFont = Font.italicMonospace(baseFontSize)
+            self.messageBoldItalicFont = Font.semiboldItalicMonospace(baseFontSize)
+            self.messageFixedFont = Font.monospace(baseFontSize)
+            self.messageBlockQuoteFont = Font.monospace(baseFontSize - 1.0)
+        } else {
+            self.messageFont = Font.regular(baseFontSize)
+            self.messageEmojiFont = Font.regular(53.0)
+            self.messageBoldFont = Font.bold(baseFontSize)
+            self.messageItalicFont = Font.italic(baseFontSize)
+            self.messageBoldItalicFont = Font.semiboldItalic(baseFontSize)
+            self.messageFixedFont = Font.monospace(baseFontSize)
+            self.messageBlockQuoteFont = Font.regular(baseFontSize - 1.0)
+        }
         self.messageTextFonts = ChatPresentationData.messageTextFonts(serif: chatBubbleCorners.serifMessageText, baseFontSize: baseFontSize)
 
         self.animatedEmojiScale = animatedEmojiScale
@@ -111,13 +124,14 @@ public final class ChatPresentationData {
             largeEmoji: self.largeEmoji,
             chatBubbleCorners: self.chatBubbleCorners,
             animatedEmojiScale: self.animatedEmojiScale,
-            isPreview: self.isPreview
+            isPreview: self.isPreview,
+            monoFont: self.monoFont
         )
     }
 }
 
 extension ChatPresentationData {
     public convenience init(presentationData: PresentationData) {
-        self.init(theme: ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper), fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners)
+        self.init(theme: ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper), fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, monoFont: AyuGramSettings.shared.extra.monoFont)
     }
 }

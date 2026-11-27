@@ -12,6 +12,7 @@ import PhotoResources
 import UIKitRuntimeUtils
 import RangeSet
 import VideoToolbox
+import SGSimpleSettings
 
 private extension CGRect {
     var center: CGPoint {
@@ -368,7 +369,11 @@ private final class NativeVideoContentNode: ASDisplayNode, UniversalVideoContent
     private var pendingSetContinuePlayingWithoutSoundOnLostAudioSession: Bool?
     
     private let hasSentFramesToDisplay: (() -> Void)?
-    
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     init(context: AccountContext, postbox: Postbox, audioSessionManager: ManagedAudioSession, userLocation: MediaResourceUserLocation, fileReference: FileMediaReference, previewSourceFileReference: FileMediaReference?, limitedFileRange: Range<Int64>?, imageReference: ImageMediaReference?, streamVideo: MediaPlayerStreaming, loopVideo: Bool, enableSound: Bool, soundMuted: Bool, beginWithAmbientSound: Bool, mixWithOthers: Bool, baseRate: Double, fetchAutomatically: Bool, onlyFullSizeThumbnail: Bool, useLargeThumbnail: Bool, autoFetchFullSizeThumbnail: Bool, startTimestamp: Double?, endTimestamp: Double?, continuePlayingWithoutSoundOnLostAudioSession: Bool = false, placeholderColor: UIColor, tempFilePath: String?, isAudioVideoMessage: Bool, captureProtected: Bool, hintDimensions: CGSize?, storeAfterDownload: (() -> Void)? = nil, displayImage: Bool, hasSentFramesToDisplay: (() -> Void)?) {
         self.postbox = postbox
         self.userLocation = userLocation
@@ -431,7 +436,7 @@ private final class NativeVideoContentNode: ASDisplayNode, UniversalVideoContent
             if captureProtected {
                 setLayerDisableScreenshots(self.imageNode.layer, captureProtected)
             }
-            
+
             self.imageNode.setSignal(internalMediaGridMessageVideo(postbox: postbox, userLocation: userLocation, videoReference: fileReference, previewSourceFileReference: previewSourceFileReference, imageReference: imageReference, onlyFullSize: onlyFullSizeThumbnail, useLargeThumbnail: useLargeThumbnail, autoFetchFullSizeThumbnail: autoFetchFullSizeThumbnail || fileReference.media.isInstantVideo) |> map { [weak self] getSize, getData in
                 Queue.mainQueue().async {
                     if let strongSelf = self, strongSelf.dimensions == nil {
@@ -446,11 +451,14 @@ private final class NativeVideoContentNode: ASDisplayNode, UniversalVideoContent
                 }
                 return getData
             })
-            
+
             self.addSubnode(self.imageNode)
         }
-        
+
         self.addSubnode(self.playerNode)
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
         
         self.fetchStatusDisposable.set((postbox.mediaBox.resourceStatus(selectedFile.resource)
         |> deliverOnMainQueue).start(next: { [weak self] status in
@@ -553,11 +561,56 @@ private final class NativeVideoContentNode: ASDisplayNode, UniversalVideoContent
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.initializePlayerDisposable?.dispose()
         self.player?.pause()
         self.thumbnailPlayer?.pause()
         self.fetchDisposable.dispose()
         self.fetchStatusDisposable.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        if self.captureProtected || isProtected {
+            setLayerDisableScreenshots(self.imageNode.layer, true)
+            setLayerDisableScreenshots(self.playerNode.layer, true)
+        } else {
+            setLayerDisableScreenshots(self.imageNode.layer, false)
+            setLayerDisableScreenshots(self.playerNode.layer, false)
+        }
+        if let thumbnailNode = self.thumbnailNode {
+            if self.captureProtected || isProtected {
+                setLayerDisableScreenshots(thumbnailNode.layer, true)
+            } else {
+                setLayerDisableScreenshots(thumbnailNode.layer, false)
+            }
+        }
     }
     
     private func initializePlayer(player: PlayerImpl) {

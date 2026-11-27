@@ -544,12 +544,12 @@ public class SGSimpleSettings {
     @UserDefault(key: Keys.legacyNotificationsFix.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard)
     public var legacyNotificationsFix: Bool
     
-    @UserDefault(key: Keys.status.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard)
+    @UserDefault(key: Keys.status.rawValue, userDefaults: UserDefaults(suiteName: APP_GROUP_IDENTIFIER) ?? .standard, default: 2)
     public var status: Int64
 
     public var ephemeralStatus: Int64 = 2
     
-    @UserDefault(key: Keys.messageFilterKeywords.rawValue)
+    @UserDefault(key: Keys.messageFilterKeywords.rawValue, default: [])
     public var messageFilterKeywords: [String]
     
     @UserDefault(key: Keys.inputToolbar.rawValue)
@@ -567,7 +567,7 @@ public class SGSimpleSettings {
     @UserDefault(key: Keys.primaryUserId.rawValue)
     public var primaryUserId: String
 
-    @UserDefault(key: Keys.dismissedSGSuggestions.rawValue)
+    @UserDefault(key: Keys.dismissedSGSuggestions.rawValue, default: [])
     public var dismissedSGSuggestions: [String]
 
     @UserDefault(key: Keys.duckyAppIconAvailable.rawValue)

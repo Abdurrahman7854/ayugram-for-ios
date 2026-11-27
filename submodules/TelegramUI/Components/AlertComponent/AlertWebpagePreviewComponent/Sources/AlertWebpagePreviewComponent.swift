@@ -18,6 +18,7 @@ import ChatMessageItemCommon
 import ChatControllerInteraction
 import WallpaperPreviewMedia
 import ChatPresentationInterfaceState
+import SGSimpleSettings
 
 private struct AlertWebpagePreviewContent {
     var title: String?
@@ -110,7 +111,8 @@ public final class AlertWebpagePreviewComponent: Component {
                     hasTails: false
                 ),
                 animatedEmojiScale: 1.0,
-                isPreview: true
+                isPreview: true,
+                monoFont: AyuGramSettings.shared.extra.monoFont
             )
             
             let controllerInteraction: ChatControllerInteraction

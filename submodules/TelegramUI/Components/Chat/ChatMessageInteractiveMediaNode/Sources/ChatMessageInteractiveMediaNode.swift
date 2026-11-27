@@ -480,6 +480,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
     public var automaticPlayback: Bool?
     private var preferredStoryHighQuality: Bool = false
     private var showSensitiveContent: Bool = false
+    private var isGifWithControls: Bool = false
     
     private let statusDisposable = MetaDisposable()
     private let fetchControls = Atomic<FetchControls?>(value: nil)
@@ -518,12 +519,12 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
     private func updateVisibility() {
         let isPreview = self.themeAndStrings?.3 ?? false
         let visibility = self.visibility && self.internallyVisible && !isPreview
-        
+
         if let videoNode = self.videoNode {
             if visibility {
                 if !videoNode.canAttachContent {
                     videoNode.canAttachContent = true
-                    if videoNode.hasAttachedContext {
+                    if videoNode.hasAttachedContext && !self.isGifWithControls {
                         videoNode.play()
                     }
                 }
@@ -548,12 +549,16 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
     // The video the inline gate's range belongs to; the range counts for no other.
     private var hlsInlinePlaybackRangeFileId: Int64?
     private var hlsInlinePlaybackRangeDelivered = false
-    
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     #if DEBUG && false
     private var testDeferHLSMedia: Bool = true
     private var deferHLSMediaTimer: Foundation.Timer?
     #endif
-    
+
     override public init() {
         self.pinchContainerNode = PinchSourceContainerNode()
 
@@ -565,9 +570,12 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
         super.init()
 
         self.addSubnode(self.pinchContainerNode)
-        
+
         self.imageNode.displaysAsynchronously = false
         self.pinchContainerNode.contentNode.addSubnode(self.imageNode)
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
         
         self.pinchContainerNode.activate = { [weak self] sourceNode in
             guard let strongSelf = self else {
@@ -653,6 +661,12 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.statusDisposable.dispose()
         self.videoNodeReadyDisposable.dispose()
         self.playerStatusDisposable.dispose()
@@ -660,6 +674,53 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
         self.coverFetchDisposable.dispose()
         self.secretTimer?.invalidate()
         self.hlsInlinePlaybackRangeDisposable?.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.layer, isProtected)
+        setLayerDisableScreenshots(self.imageNode.layer, isProtected)
+        setLayerDisableScreenshots(self.pinchContainerNode.layer, isProtected)
+        if let highQualityImageNode = self.highQualityImageNode {
+            setLayerDisableScreenshots(highQualityImageNode.layer, isProtected)
+        }
+        if let videoNode = self.videoNode {
+            setLayerDisableScreenshots(videoNode.layer, isProtected)
+        }
+        if let animatedStickerNode = self.animatedStickerNode {
+            setLayerDisableScreenshots(animatedStickerNode.layer, isProtected)
+        }
+        if let giftView = self.giftView?.view {
+            setLayerDisableScreenshots(giftView.layer, isProtected)
+        }
+        setLayerDisableScreenshots(self.dateAndStatusNode.layer, isProtected)
+        if let badgeNode = self.badgeNode {
+            setLayerDisableScreenshots(badgeNode.layer, isProtected)
+        }
+        if let statusNode = self.statusNode {
+            setLayerDisableScreenshots(statusNode.layer, isProtected)
+        }
     }
     
     public func isAvailableForGalleryTransition() -> Bool {
@@ -686,6 +747,22 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                 self.context?.account.pendingUpdateMessageManager.cancel(messageId: message.id)
             }
         } else if let fetchStatus = self.fetchStatus {
+            // Handle GIF Controls play/pause toggle
+            if self.isGifWithControls, case .Local = fetchStatus, let videoNode = self.videoNode {
+                if let state = self.statusNode?.state {
+                    switch state {
+                    case .play:
+                        videoNode.play()
+                        return
+                    case .pause:
+                        videoNode.pause()
+                        return
+                    default:
+                        break
+                    }
+                }
+            }
+
             var activateContent = false
             if let state = self.statusNode?.state, case .play = state {
                 activateContent = true
@@ -701,7 +778,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                 }
                 return
             }
-            
+
             switch fetchStatus {
                 case .Fetching:
                     if let context = self.context, let message = self.message?._asMessage(), message.flags.isSending {
@@ -760,6 +837,12 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                     self.progressPressed(canActivate: true)
                 }
             } else if let fetchStatus = self.fetchStatus, case .Local = fetchStatus {
+                // Handle GIF Controls tap
+                if self.isGifWithControls, let statusNode = self.statusNode, statusNode.frame.contains(point) {
+                    self.progressPressed(canActivate: true)
+                    return
+                }
+
                 var videoContentMatch = true
                 if let content = self.videoContent as? NativeVideoContent, case let .message(stableId, mediaId) = content.nativeId {
                     var media = self.media?._asMedia()
@@ -1442,8 +1525,11 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                     if file.resource is VideoLibraryMediaResource {
                                         uploading = true
                                     }
-                                    
-                                    if file.isVideo && !file.isVideoSticker && !isSecretMedia && automaticPlayback && !uploading {
+
+                                    let gifControlsEnabled = AyuGramSettings.shared.extra.gifControls
+                                    let shouldCreateVideoNodeForGif = gifControlsEnabled && file.isAnimated && !file.isVideoSticker && !file.isAnimatedSticker && !isSecretMedia && !uploading
+
+                                    if (file.isVideo && !file.isVideoSticker && !isSecretMedia && automaticPlayback && !uploading) || shouldCreateVideoNodeForGif {
                                         loadHLSRangeVideoFile = file
                                         
                                         var passFile = true
@@ -1931,6 +2017,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             strongSelf.automaticDownload = automaticDownload
                             strongSelf.preferredStoryHighQuality = associatedData.preferredStoryHighQuality
                             strongSelf.showSensitiveContent = associatedData.showSensitiveContent
+                            strongSelf.isGifWithControls = shouldCreateVideoNodeForGif
                             
                             #if DEBUG && false
                             if strongSelf.testDeferHLSMedia && maybeRestoreHLSMedia && strongSelf.deferHLSMediaTimer == nil {
@@ -2256,7 +2343,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                                 if strongSelf.visibility && strongSelf.internallyVisible && !presentationData.isPreview {
                                     if !videoNode.canAttachContent {
                                         videoNode.canAttachContent = true
-                                        if videoNode.hasAttachedContext {
+                                        if videoNode.hasAttachedContext && !strongSelf.isGifWithControls {
                                             videoNode.play()
                                         }
                                     }
@@ -2744,6 +2831,8 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                 case .Local:
                     if let file = self.media?._asMedia() as? TelegramMediaFile, file.isVideo && !file.isVideoSticker {
                         progressRequired = true
+                    } else if self.isGifWithControls {
+                        progressRequired = true
                     } else if isSecretMedia {
                         progressRequired = true
                     } else if let webpage = webpage, case let .Loaded(content) = webpage.content {
@@ -3025,6 +3114,20 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                         state = .secretTimeout(color: messageTheme.mediaOverlayControlColors.foregroundColor, icon: .flame, beginTime: beginTime, timeout: timeout, sparks: true)
                     } else if isSecretMedia {
                         state = .staticTimeout
+                    } else if self.isGifWithControls, let file = media as? TelegramMediaFile, file.isAnimated, !file.isVideoSticker, !file.isAnimatedSticker {
+                        // GIF Controls: show play/pause based on player status
+                        if let playerStatus = self.playerStatus {
+                            switch playerStatus.status {
+                            case .playing:
+                                state = .pause(messageTheme.mediaOverlayControlColors.foregroundColor)
+                            case .paused, .stalled:
+                                state = .play(messageTheme.mediaOverlayControlColors.foregroundColor)
+                            case .buffering:
+                                state = .progress(color: messageTheme.mediaOverlayControlColors.foregroundColor, lineWidth: nil, value: nil, cancelEnabled: false, animateRotation: true)
+                            }
+                        } else {
+                            state = .play(messageTheme.mediaOverlayControlColors.foregroundColor)
+                        }
                     } else if let file = media as? TelegramMediaFile, !file.isVideoSticker {
                         let isInlinePlayableVideo = file.isVideo && !isSecretMedia && (self.automaticPlayback ?? false)
                         if (!isInlinePlayableVideo) && file.isVideo {

@@ -182,7 +182,11 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     private let ayuPresent: (ViewController, Any?) -> Void
     
     private var videoFramePreviewNode: (ASImageNode, ImmediateTextNode)?
-    
+
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     private var validLayout: (CGSize, LayoutMetrics, CGFloat, CGFloat, CGFloat, CGFloat)?
     private var buttonsState: (
         displayDeleteButton: Bool,
@@ -455,7 +459,10 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
         self.animationRenderer = context.animationRenderer
         
         super.init()
-        
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
+
         self.addSubnode(self.contentNode)
         
         self.textNode.highlightAttributeAction = { attributes in
@@ -700,9 +707,66 @@ final class ChatItemGalleryFooterContentNode: GalleryFooterContentNode, ASScroll
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.messageContextDisposable.dispose()
         self.ayuViewLookupDisposable.dispose()
         self.codeHighlightState?.disposable.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.layer, isProtected)
+        setLayerDisableScreenshots(self.contentNode.layer, isProtected)
+        setLayerDisableScreenshots(self.scrollWrapperNode.layer, isProtected)
+        setLayerDisableScreenshots(self.scrollNode.layer, isProtected)
+        setLayerDisableScreenshots(self.textNode.layer, isProtected)
+        if let spoilerTextNode = self.spoilerTextNode {
+            setLayerDisableScreenshots(spoilerTextNode.layer, isProtected)
+        }
+        if let dustNode = self.dustNode {
+            setLayerDisableScreenshots(dustNode.layer, isProtected)
+        }
+        setLayerDisableScreenshots(self.backwardButton.layer, isProtected)
+        setLayerDisableScreenshots(self.forwardButton.layer, isProtected)
+        setLayerDisableScreenshots(self.playbackControlButton.layer, isProtected)
+        setLayerDisableScreenshots(self.statusButtonNode.layer, isProtected)
+        setLayerDisableScreenshots(self.statusNode.layer, isProtected)
+        if let (videoFramePreviewNode, videoFrameTextNode) = self.videoFramePreviewNode {
+            setLayerDisableScreenshots(videoFramePreviewNode.layer, isProtected)
+            setLayerDisableScreenshots(videoFrameTextNode.layer, isProtected)
+        }
+        if let ayuViewButton = self.ayuViewButton {
+            setLayerDisableScreenshots(ayuViewButton.layer, isProtected)
+        }
+        if let buttonIconNode = self.buttonIconNode {
+            setLayerDisableScreenshots(buttonIconNode.layer, isProtected)
+        }
     }
     
     override func didLoad() {

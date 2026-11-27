@@ -17,6 +17,7 @@ import TelegramUIPreferences
 import ContextUI
 import Tuples
 import UIKitRuntimeUtils
+import SGSimpleSettings
 
 private struct FetchControls {
     let fetch: (Bool) -> Void
@@ -121,6 +122,10 @@ final class InstantPageImageNode: ASDisplayNode, InstantPageNode, InstantPageExt
     }
     private weak var spoilerBlurredNode: TransformImageNode?
 
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
+
     init(context: AccountContext, sourceLocation: InstantPageSourceLocation, theme: InstantPageTheme, webPage: TelegramMediaWebpage, media: InstantPageMedia, attributes: [InstantPageImageAttribute], interactive: Bool, roundCorners: Bool, fit: Bool, openMedia: @escaping (InstantPageMedia) -> Void, longPressMedia: @escaping (InstantPageMedia) -> Void, activatePinchPreview: ((PinchSourceContainerNode) -> Void)?, pinchPreviewFinished: ((InstantPageNode) -> Void)?, imageReferenceForMedia: ((TelegramMediaImage) -> ImageMediaReference)? = nil, fileReferenceForMedia: ((TelegramMediaFile) -> FileMediaReference)? = nil, autoDownloadImage: ((TelegramMediaImage) -> Bool)? = nil, autoDownloadFile: ((TelegramMediaFile) -> Bool)? = nil, emptyColor: UIColor? = nil, getPreloadedResource: @escaping (String) -> Data?) {
         self.context = context
         self.theme = theme
@@ -142,6 +147,9 @@ final class InstantPageImageNode: ASDisplayNode, InstantPageNode, InstantPageExt
         self.pinNode = ChatMessageLiveLocationPositionNode()
         
         super.init()
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
 
         self.pinchContainerNode.contentNode.addSubnode(self.imageNode)
         self.addSubnode(self.pinchContainerNode)
@@ -242,8 +250,49 @@ final class InstantPageImageNode: ASDisplayNode, InstantPageNode, InstantPageExt
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.fetchedDisposable.dispose()
         self.statusDisposable.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        let shouldProtect = self.captureProtected || isProtected
+        setLayerDisableScreenshots(self.layer, shouldProtect)
+        setLayerDisableScreenshots(self.imageNode.layer, shouldProtect)
+        setLayerDisableScreenshots(self.pinchContainerNode.layer, shouldProtect)
+        setLayerDisableScreenshots(self.statusNode.layer, shouldProtect)
+        setLayerDisableScreenshots(self.linkIconNode.layer, shouldProtect)
+        setLayerDisableScreenshots(self.pinNode.layer, shouldProtect)
+        if let spoilerBlurredNode = self.spoilerBlurredNode {
+            setLayerDisableScreenshots(spoilerBlurredNode.layer, shouldProtect)
+        }
     }
     
     override func didLoad() {

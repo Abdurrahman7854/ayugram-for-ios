@@ -63,7 +63,11 @@ class AyuGramHistoryBaseItem: ListViewItem, ItemListItem {
         self.sectionId = sectionId
     }
     func makeNode() -> AyuGramHistoryBaseNode {
-        preconditionFailure()
+        #if DEBUG
+        preconditionFailure("makeNode() must be overridden by subclass")
+        #else
+        fatalError("makeNode() must be overridden by subclass")
+        #endif
     }
     func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
         Queue.mainQueue().async {
@@ -88,7 +92,11 @@ class AyuGramHistoryBaseNode: ListViewItemNode {
         super.init(layerBacked: false)
     }
     func layoutHistory(_ item: AyuGramHistoryBaseItem, params: ListViewItemLayoutParams) -> ListViewItemNodeLayout {
-        preconditionFailure()
+        #if DEBUG
+        preconditionFailure("layoutHistory() must be overridden by subclass")
+        #else
+        return ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0), insets: .zero)
+        #endif
     }
 }
 
@@ -170,7 +178,13 @@ private final class AyuGramHistoryHeroNode: AyuGramHistoryBaseNode {
     }
 
     override func layoutHistory(_ item: AyuGramHistoryBaseItem, params: ListViewItemLayoutParams) -> ListViewItemNodeLayout {
-        guard let item = item as? AyuGramHistoryHeroItem else { preconditionFailure() }
+        guard let item = item as? AyuGramHistoryHeroItem else {
+            #if DEBUG
+            preconditionFailure("Invalid item type for AyuGramHistoryHeroNode")
+            #else
+            return ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0), insets: .zero)
+            #endif
+        }
         select = item.select
         let theme = item.data.theme
         let locale = item.data.strings.baseLanguageCode
@@ -260,7 +274,13 @@ private final class AyuGramHistoryEmptyNode: AyuGramHistoryBaseNode {
     @objc private func emptyButtonTapped() { action?() }
 
     override func layoutHistory(_ item: AyuGramHistoryBaseItem, params: ListViewItemLayoutParams) -> ListViewItemNodeLayout {
-        guard let item = item as? AyuGramHistoryEmptyItem else { preconditionFailure() }
+        guard let item = item as? AyuGramHistoryEmptyItem else {
+            #if DEBUG
+            preconditionFailure("Invalid item type for AyuGramHistoryEmptyNode")
+            #else
+            return ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0), insets: .zero)
+            #endif
+        }
         action = item.action
         let theme = item.data.theme
         let x = params.leftInset + 32
@@ -470,7 +490,13 @@ private final class AyuGramHistoryCardNode: AyuGramHistoryBaseNode {
     }
 
     override func layoutHistory(_ baseItem: AyuGramHistoryBaseItem, params: ListViewItemLayoutParams) -> ListViewItemNodeLayout {
-        guard let item = baseItem as? AyuGramHistoryCardItem else { preconditionFailure() }
+        guard let item = baseItem as? AyuGramHistoryCardItem else {
+            #if DEBUG
+            preconditionFailure("Invalid item type for AyuGramHistoryCardNode")
+            #else
+            return ListViewItemNodeLayout(contentSize: CGSize(width: params.width, height: 0), insets: .zero)
+            #endif
+        }
         self.item = item
         let record = item.record
         let theme = item.data.theme

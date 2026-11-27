@@ -24,6 +24,7 @@ private enum AyuScreenToggle: Equatable {
     case history, premium
     case scheduleInGhost, disableAds, disableLinkWarning, disableGreeting, dimDeleted, repeatMessage, confirmStickers, confirmGifs, confirmRead
     case anonymousStats, assistantBubble, disableLiquidGlass, chatCopilot, styleLearning
+    case streamerMode, monoFont, messageShot, gifControls, voiceSeeking, stickerpackAuthor
 }
 
 private enum AyuScreenLink: Equatable {
@@ -165,6 +166,13 @@ private func ayuScreenEntries(data: PresentationData, privacy: AyuGramPrivacySet
     entries.append(.toggle(id: 436, section: .chats, key: .repeatMessage, symbol: "arrow.2.squarepath", tint: .indigo, title: s("Ayu.RepeatMessage"), subtitle: nil, value: extra.repeatMessage, enabled: true))
     entries.append(.toggle(id: 437, section: .chats, key: .confirmStickers, symbol: "face.smiling.inverse", tint: .pink, title: s("Ayu.ConfirmStickers"), subtitle: nil, value: extra.confirmStickers, enabled: true))
     entries.append(.toggle(id: 438, section: .chats, key: .confirmGifs, symbol: "play.rectangle.fill", tint: .purple, title: s("Ayu.ConfirmGifs"), subtitle: nil, value: extra.confirmGifs, enabled: true))
+    // New features
+    entries.append(.toggle(id: 441, section: .chats, key: .streamerMode, symbol: "tv.fill", tint: .blue, title: s("Ayu.StreamerMode"), subtitle: s("Ayu.StreamerModeInfo"), value: extra.streamerMode, enabled: true))
+    entries.append(.toggle(id: 442, section: .chats, key: .monoFont, symbol: "textformat.alt", tint: .gray, title: s("Ayu.MonoFont"), subtitle: s("Ayu.MonoFontInfo"), value: extra.monoFont, enabled: true))
+    entries.append(.toggle(id: 443, section: .chats, key: .messageShot, symbol: "camera.viewfinder", tint: .teal, title: s("Ayu.MessageShot"), subtitle: s("Ayu.MessageShotInfo"), value: extra.messageShot, enabled: true))
+    entries.append(.toggle(id: 444, section: .chats, key: .gifControls, symbol: "play.rectangle.on.rectangle", tint: .orange, title: s("Ayu.GifControls"), subtitle: nil, value: extra.gifControls, enabled: true))
+    entries.append(.toggle(id: 445, section: .chats, key: .voiceSeeking, symbol: "waveform.path.ecg", tint: .indigo, title: s("Ayu.VoiceSeeking"), subtitle: s("Ayu.VoiceSeekingInfo"), value: extra.voiceSeeking, enabled: true))
+    entries.append(.toggle(id: 446, section: .chats, key: .stickerpackAuthor, symbol: "person.crop.circle.badge.questionmark", tint: .purple, title: s("Ayu.StickerpackAuthor"), subtitle: s("Ayu.StickerpackAuthorInfo"), value: extra.stickerpackAuthor, enabled: true))
     entries.append(.footer(id: 439, section: .chats, text: s("Ayu.LocalOnly")))
 
     let ai = AyuGramAssistantConfig.current
@@ -257,6 +265,12 @@ private func ayuScreenApplyToggle(context: AccountContext, key: AyuScreenToggle,
     case .assistantBubble: settings.updateExtra { $0.assistantBubble = value }
     case .chatCopilot: settings.updateExtra { $0.chatCopilot = value }
     case .styleLearning: AyuGramStyleLearning.enabled = value
+    case .streamerMode: settings.updateExtra { $0.streamerMode = value }
+    case .monoFont: settings.updateExtra { $0.monoFont = value }
+    case .messageShot: settings.updateExtra { $0.messageShot = value }
+    case .gifControls: settings.updateExtra { $0.gifControls = value }
+    case .voiceSeeking: settings.updateExtra { $0.voiceSeeking = value }
+    case .stickerpackAuthor: settings.updateExtra { $0.stickerpackAuthor = value }
     case .disableLiquidGlass:
         settings.updateExtra { $0.disableLiquidGlass = value }
         let data = context.sharedContext.currentPresentationData.with { $0 }
@@ -573,7 +587,13 @@ private let ayuDeepToggles: [(String, AyuScreenToggle, String, Bool)] = [
     ("stylelearning", .styleLearning, "Ayu.AIStyleLearn", false),
     ("localpremium", .premium, "Ayu.LocalPremium", false),
     ("anonymousstats", .anonymousStats, "Ayu.AnonymousStats", false),
-    ("disableliquidglass", .disableLiquidGlass, "Ayu.DisableLiquidGlass", true)
+    ("disableliquidglass", .disableLiquidGlass, "Ayu.DisableLiquidGlass", true),
+    ("streamermode", .streamerMode, "Ayu.StreamerMode", false),
+    ("monofont", .monoFont, "Ayu.MonoFont", false),
+    ("messageshot", .messageShot, "Ayu.MessageShot", false),
+    ("gifcontrols", .gifControls, "Ayu.GifControls", false),
+    ("voiceseeking", .voiceSeeking, "Ayu.VoiceSeeking", false),
+    ("stickerpackauthor", .stickerpackAuthor, "Ayu.StickerpackAuthor", false)
 ]
 
 private func ayuDeepTitle(_ key: String, locale: String) -> String {

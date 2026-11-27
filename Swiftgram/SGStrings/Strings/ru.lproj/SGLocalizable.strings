@@ -908,3 +908,16 @@
 "Ayu.Prerelease.Title" = "Это бета-сборка AyuGram для разработки, у вас нет к ней доступа";
 "Ayu.Prerelease.Text" = "Перейдите на последнюю вышедшую сборку AyuGram в t.me/ayugramiosupdates";
 "Ayu.Prerelease.Open" = "Открыть t.me/ayugramiosupdates";
+
+"Ayu.StreamerMode" = "Режим стримера";
+"Ayu.StreamerModeInfo" = "Скрывает чувствительный контент при записи экрана и скриншотах. Автоматически включается при начале записи.";
+"Ayu.MonoFont" = "Моноширинный шрифт";
+"Ayu.MonoFontInfo" = "Использовать моноширинный шрифт для сообщений в чатах.";
+"Ayu.MessageShot" = "Скриншот сообщения";
+"Ayu.MessageShotInfo" = "Делать красивые скриншоты сообщений с брендингом AyuGram для шаринга.";
+"Ayu.GifControls" = "Управление GIF";
+"Ayu.VoiceSeeking" = "Перемотка голосовых";
+"Ayu.VoiceSeekingInfo" = "Включить ползунок перемотки для голосовых и видеосообщений.";
+"Ayu.StickerpackAuthor" = "Автор стикерпака";
+"Ayu.StickerpackAuthorInfo" = "Показывать информацию об авторе стикерпака при просмотре.";
+"StickerPack_AuthorPrefix" = "От";

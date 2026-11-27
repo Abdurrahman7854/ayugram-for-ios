@@ -21,51 +21,74 @@ public class UserDefault<T> /*where T: AllowedUserDefaultTypes*/ {
     public let key: String
     public let userDefaults: UserDefaults
     private var cachedValue: T?
-    
-    public init(key: String, userDefaults: UserDefaults = .standard) {
+    private let defaultValue: T?
+
+    public init(key: String, userDefaults: UserDefaults = .standard, default defaultValue: T? = nil) {
         self.key = key
         self.userDefaults = userDefaults
+        self.defaultValue = defaultValue
     }
-    
+
     public var wrappedValue: T {
         get {
             #if DEBUG && false
             SGtrace("UD.\(key)", what: "GET")
             #endif
-            
+
             if let strongCachedValue = cachedValue {
                 #if DEBUG && false
                 SGtrace("UD", what: "CACHED \(key) \(strongCachedValue)")
                 #endif
                 return strongCachedValue
             }
-            
+
             cachedValue = readFromUserDefaults()
-            
+
             #if DEBUG
-            SGtrace("UD.\(key)", what: "EXTRACTED: \(cachedValue!)")
+            if let cachedValue {
+                SGtrace("UD.\(key)", what: "EXTRACTED: \(cachedValue)")
+            } else {
+                SGtrace("UD.\(key)", what: "EXTRACTED: nil, using default")
+            }
             #endif
-            return cachedValue!
+            return cachedValue ?? defaultValue!
         }
         set {
             cachedValue = newValue
             #if DEBUG
-            SGtrace("UD.\(key)", what: "CACHE UPDATED \(cachedValue!)")
+            SGtrace("UD.\(key)", what: "CACHE UPDATED \(newValue)")
             #endif
             userDefaults.set(newValue, forKey: key)
         }
     }
-    
-    fileprivate func readFromUserDefaults() -> T {
+
+    fileprivate func readFromUserDefaults() -> T? {
         switch T.self {
         case is Bool.Type:
             return (userDefaults.bool(forKey: key) as! T)
         case is String.Type:
             return (userDefaults.string(forKey: key) as! T)
         case is Int64.Type:
-            return (Int64(exactly: userDefaults.integer(forKey: key)) as! T)
+            // Use integer(forKey:) which returns Int, then convert to Int64
+            let value = userDefaults.object(forKey: key)
+            if let intValue = value as? Int64 {
+                return (intValue as! T)
+            } else if let intValue = value as? Int {
+                return (Int64(intValue) as! T)
+            } else if let intValue = value as? NSNumber {
+                return (intValue.int64Value as! T)
+            }
+            return (userDefaults.longLong(forKey: key) as! T)
         case is Int32.Type:
-            return (Int32(exactly: userDefaults.integer(forKey: key)) as! T)
+            let value = userDefaults.object(forKey: key)
+            if let intValue = value as? Int32 {
+                return (intValue as! T)
+            } else if let intValue = value as? Int {
+                return (Int32(intValue) as! T)
+            } else if let intValue = value as? NSNumber {
+                return (intValue.int32Value as! T)
+            }
+            return (userDefaults.integer(forKey: key) as! T)
         case is Int.Type:
             return (userDefaults.integer(forKey: key) as! T)
         case is Double.Type:
@@ -81,8 +104,15 @@ public class UserDefault<T> /*where T: AllowedUserDefaultTypes*/ {
         case is Array<Any>.Type:
             return (userDefaults.array(forKey: key) as! T)
         default:
-            fatalError("Unsupported UserDefault type \(T.self)")
-            // cachedValue = (userDefaults.object(forKey: key) as! T)
+            // Gracefully handle unsupported types by trying object(forKey:)
+            if let object = userDefaults.object(forKey: key) as? T {
+                return object
+            }
+            // In DEBUG, log the unsupported type for visibility
+            #if DEBUG
+            print("[UserDefault] Unsupported type \(T.self) for key \(key), returning default")
+            #endif
+            return nil
         }
     }
 }

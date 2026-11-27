@@ -24,6 +24,7 @@ import TelegramNotices
 import TelegramUIPreferences
 import CheckNode
 import AppBundle
+import SGSimpleSettings
 import InvisibleInkDustNode
 import MediaPickerUI
 import StoryContainerScreen
@@ -1137,7 +1138,7 @@ private final class SparseItemGridBindingImpl: SparseItemGridBinding {
         self.strings = presentationData.strings
 
         let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0)
+        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0, monoFont: AyuGramSettings.shared.extra.monoFont)
 
         self.checkNodeTheme = CheckNodeTheme(theme: presentationData.theme, style: .overlay, hasInset: true)
     }
@@ -1146,7 +1147,7 @@ private final class SparseItemGridBindingImpl: SparseItemGridBinding {
         self.strings = presentationData.strings
 
         let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0)
+        self.chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: 1.0, monoFont: AyuGramSettings.shared.extra.monoFont)
 
         self.checkNodeTheme = CheckNodeTheme(theme: presentationData.theme, style: .overlay, hasInset: true)
     }
@@ -1697,6 +1698,9 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
     private var currentListState: StoryListContext.State?
     private var listDisposable: Disposable?
     private var hiddenMediaDisposable: Disposable?
+    // MARK: - Streamer Mode
+    private var streamerModeObserver: NSObjectProtocol?
+    private var streamerModeSettingObserver: NSObjectProtocol?
     private let updateDisposable = MetaDisposable()
     
     private var currentBotPreviewLanguages: [StoryListContext.State.Language] = []
@@ -1853,7 +1857,10 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
         self.maxStoriesPerFolder = maxStoriesPerFolder
         
         super.init()
-        
+
+        // MARK: - Streamer Mode Protection
+        self.setupStreamerModeProtection()
+
         self.clipsToBounds = true
 
         if case .peer = self.scope {
@@ -2546,12 +2553,61 @@ public final class PeerInfoStoryPaneNode: ASDisplayNode, PeerInfoPaneNode, ASScr
     }
     
     deinit {
+        if let observer = self.streamerModeObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if let observer = self.streamerModeSettingObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
         self.listDisposable?.dispose()
         self.hiddenMediaDisposable?.dispose()
         self.animationTimer?.invalidate()
         self.presentationDataDisposable?.dispose()
         self.updateDisposable.dispose()
         self.mapDisposable?.dispose()
+    }
+
+    // MARK: - Streamer Mode Protection
+
+    private func setupStreamerModeProtection() {
+        let isProtected = AyuGramStreamerMode.shared.isActive
+        applyStreamerModeProtection(isProtected: isProtected)
+
+        self.streamerModeObserver = NotificationCenter.default.addObserver(forName: AyuGramStreamerMode.protectionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self = self else { return }
+            let isProtected = notification.userInfo?["isProtected"] as? Bool ?? false
+            self.applyStreamerModeProtection(isProtected: isProtected)
+        }
+
+        self.streamerModeSettingObserver = NotificationCenter.default.addObserver(forName: AyuGramSettings.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self else { return }
+            if AyuGramSettings.shared.extra.streamerMode {
+                self.setupStreamerModeProtection()
+            } else {
+                self.applyStreamerModeProtection(isProtected: false)
+            }
+        }
+    }
+
+    private func applyStreamerModeProtection(isProtected: Bool) {
+        setLayerDisableScreenshots(self.layer, isProtected)
+        setLayerDisableScreenshots(self.itemGrid.layer, isProtected)
+        setLayerDisableScreenshots(self.contextGestureContainerNode.layer, isProtected)
+        if let mapNode = self.mapNode {
+            setLayerDisableScreenshots(mapNode.layer, isProtected)
+        }
+        if let searchHeader = self.searchHeader?.view {
+            setLayerDisableScreenshots(searchHeader.layer, isProtected)
+        }
+        if let folderTab = self.folderTab?.view {
+            setLayerDisableScreenshots(folderTab.layer, isProtected)
+        }
+        if let botPreviewFooter = self.botPreviewFooter?.view {
+            setLayerDisableScreenshots(botPreviewFooter.layer, isProtected)
+        }
+        if let barBackgroundLayer = self.barBackgroundLayer {
+            setLayerDisableScreenshots(barBackgroundLayer, isProtected)
+        }
     }
     
     public func loadHole(anchor: SparseItemGrid.HoleAnchor, at location: SparseItemGrid.HoleLocation) -> Signal<Never, NoError> {
