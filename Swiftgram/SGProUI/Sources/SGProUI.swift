@@ -11,7 +11,6 @@ import SwiftSignalKit
 import TelegramPresentationData
 import PresentationDataUtils
 import TelegramUIPreferences
-import SettingsUI
 
 // Optional
 import SGSimpleSettings

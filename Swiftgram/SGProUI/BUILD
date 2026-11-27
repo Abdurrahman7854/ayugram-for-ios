@@ -20,8 +20,6 @@ swift_library(
         "//Swiftgram/SGAPIToken:SGAPIToken",
         "//Swiftgram/SGSwiftUI:SGSwiftUI",
         #
-        "//submodules/SettingsUI:SettingsUI",
-        #
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/Postbox:Postbox",
