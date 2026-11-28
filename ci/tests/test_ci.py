@@ -23,11 +23,17 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config['sg_config'], '')
         self.assertEqual(config['is_internal_build'], 'true')
 
-    def test_missing_secrets_fail_without_echoing_values(self):
-        del self.env['APPLE_TEAM_ID']
-        with self.assertRaisesRegex(ValueError, 'APPLE_TEAM_ID') as error:
+    def test_missing_required_secrets_fail_without_echoing_values(self):
+        del self.env['TELEGRAM_API_ID']
+        with self.assertRaisesRegex(ValueError, 'TELEGRAM_API_ID') as error:
             ci.build_configuration(self.env)
         self.assertNotIn(self.env['TELEGRAM_API_HASH'], str(error.exception))
+
+    def test_optional_secrets_use_defaults(self):
+        env = dict(TELEGRAM_API_ID='12345', TELEGRAM_API_HASH='a' * 32)
+        config = ci.build_configuration(env)
+        self.assertEqual(config['team_id'], 'UNKNOWN_TEAM_ID')
+        self.assertEqual(config['bundle_id'], 'org.telegram.Swiftgram')
 
     def test_rejects_starlark_injection_into_upstream_variables(self):
         for key in self.env:
