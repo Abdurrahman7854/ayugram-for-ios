@@ -20,8 +20,7 @@ sgdeps = [
     "//Swiftgram/SGProUI:SGProUI",
     "//Swiftgram/SGKeychainBackupManager:SGKeychainBackupManager",
     "//Swiftgram/SGGHSettings:SGGHSettings",
-    "//Swiftgram/ChatControllerImplExtension:ChatControllerImplExtension",
-    # "//Swiftgram/SGContentAnalysis:SGContentAnalysis"
+        # "//Swiftgram/SGContentAnalysis:SGContentAnalysis"
 ]
 
 sgsrcs = [
