@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ayugram-ios-${{ github.event_name == 'workflow_dispatch' && inputs.variant || matrix.variant }}
+  group: ayugram-ios-${{ github.event_name == 'workflow_dispatch' && inputs.variant || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
