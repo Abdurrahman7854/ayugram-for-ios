@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ayugram-ios-${{ inputs.variant }}
+  group: ayugram-ios-${{ github.event_name == 'workflow_dispatch' && inputs.variant || matrix.variant }}
   cancel-in-progress: false
 
 jobs:
@@ -138,7 +138,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APP_BUNDLE_ID: ${{ secrets.APP_BUNDLE_ID }}
           AYUGRAM_VARIANT: ${{ matrix.variant }}
-          AYUGRAM_CONFIGURATION: ${{ inputs.configuration }}
+          AYUGRAM_CONFIGURATION: ${{ github.event_name == 'workflow_dispatch' && inputs.configuration || 'release_arm64' }}
         run: python -u ci/ayugram_ci.py --source . --ci ci --output artifacts
 
       # Both variants share one cache; Standard saves it, even after a failed build, so the next run reuses every target that compiled.
