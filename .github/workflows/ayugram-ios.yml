@@ -13,6 +13,10 @@ on:
         type: choice
         options: [release_arm64, debug_arm64]
         default: release_arm64
+  push:
+    branches: [standard, custom]
+  pull_request:
+    branches: [standard, custom]
 
 permissions:
   contents: read
