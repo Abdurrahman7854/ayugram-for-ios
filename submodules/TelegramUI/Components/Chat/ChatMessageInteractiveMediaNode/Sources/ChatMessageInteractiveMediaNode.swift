@@ -2019,7 +2019,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             strongSelf.showSensitiveContent = associatedData.showSensitiveContent
                             // Recompute shouldCreateVideoNodeForGif since it's not captured in this closure
                             let gifControlsEnabled = AyuGramSettings.shared.extra.gifControls
-                            let isSecretMedia = strongSelf.message.containsSecretMedia
+                            let isSecretMedia = strongSelf.message?.containsSecretMedia ?? false
                             if let file = strongSelf.media as? TelegramMediaFile {
                                 strongSelf.isGifWithControls = gifControlsEnabled && file.isAnimated && !file.isVideoSticker && !file.isAnimatedSticker && !isSecretMedia
                             } else {
