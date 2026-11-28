@@ -246,7 +246,8 @@ def build(source, ci, output, env):
         run(make + ['generateProject'] + common + ['--disableProvisioningProfiles'], cwd=source)
         if not (source / 'Telegram/Swiftgram.xcodeproj').is_dir():
             raise ValueError('Make.py did not generate Telegram/Swiftgram.xcodeproj')
-        run_build(make + ['build', '--continueOnError'] + common + ['--configuration=' + configuration], cwd=source)
+        # Disable output filtering to see actual errors
+        run(make + ['build', '--continueOnError'] + common + ['--configuration=' + configuration], cwd=source)
         ipa = source / 'bazel-bin/Telegram/Swiftgram.ipa'
         if not ipa.is_file():
             raise FileNotFoundError('Make.py succeeded but Swiftgram.ipa is missing')
