@@ -78,7 +78,7 @@ public class UserDefault<T> /*where T: AllowedUserDefaultTypes*/ {
             } else if let intValue = value as? NSNumber {
                 return (intValue.int64Value as! T)
             }
-            return (userDefaults.longLong(forKey: key) as! T)
+            return (Int64(userDefaults.integer(forKey: key)) as! T)
         case is Int32.Type:
             let value = userDefaults.object(forKey: key)
             if let intValue = value as? Int32 {

@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import SGSimpleSettings
 import SGLogging
+import UIKitRuntimeUtils
 
 /// Detects screen recording and captures to automatically protect sensitive content.
 public final class AyuGramStreamerMode {
