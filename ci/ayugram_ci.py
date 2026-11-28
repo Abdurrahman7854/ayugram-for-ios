@@ -61,27 +61,33 @@ def run_build(args, cwd=None):
 
 
 def build_configuration(env):
-    required = ['TELEGRAM_API_ID', 'TELEGRAM_API_HASH', 'APPLE_TEAM_ID', 'APP_BUNDLE_ID']
+    required = ['TELEGRAM_API_ID', 'TELEGRAM_API_HASH']
     missing = [key for key in required if not env.get(key, '').strip()]
     if missing:
         raise ValueError('Missing GitHub Secrets: ' + ', '.join(missing))
-    values = {key: env[key].strip() for key in required}
+
+    # Optional secrets for ad-hoc signing (required for App Store, optional for SideStore)
+    team_id = env.get('APPLE_TEAM_ID', '').strip() or 'UNKNOWN_TEAM_ID'
+    bundle_id = env.get('APP_BUNDLE_ID', '').strip() or 'org.telegram.Swiftgram'
+
+    values = {
+        'TELEGRAM_API_ID': env['TELEGRAM_API_ID'].strip(),
+        'TELEGRAM_API_HASH': env['TELEGRAM_API_HASH'].strip(),
+    }
     checks = {
         'TELEGRAM_API_ID': r'[1-9][0-9]{0,9}',
         'TELEGRAM_API_HASH': r'[0-9a-fA-F]{32}',
-        'APPLE_TEAM_ID': r'[A-Z0-9]{10}',
-        'APP_BUNDLE_ID': r'[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+',
     }
     for name, pattern in checks.items():
         if not re.fullmatch(pattern, values[name]):
-            raise ValueError('Invalid format for ' + name)  # Do not print its value.
+            raise ValueError('Invalid format for ' + name)
     if int(values['TELEGRAM_API_ID']) > 2147483647:
         raise ValueError('TELEGRAM_API_ID exceeds Int32')
     return {
-        'bundle_id': values['APP_BUNDLE_ID'],
+        'bundle_id': bundle_id,
         'api_id': values['TELEGRAM_API_ID'],
         'api_hash': values['TELEGRAM_API_HASH'],
-        'team_id': values['APPLE_TEAM_ID'],
+        'team_id': team_id,
         'app_center_id': '0', 'is_internal_build': 'true',
         'is_appstore_build': 'false', 'appstore_id': '0',
         'app_specific_url_scheme': 'tg', 'premium_iap_product_id': '',
