@@ -1525,6 +1525,8 @@
 "StickerPack.StickerCount_many" = "%@ stickers";
 "StickerPack.StickerCount_0" = "%@ stickers";
 
+"StickerPack_AuthorPrefix" = "By";
+
 "StickerPack.AddStickerCount_1" = "Add 1 Sticker";
 "StickerPack.AddStickerCount_2" = "Add 2 Stickers";
 "StickerPack.AddStickerCount_3_10" = "Add %@ Stickers";

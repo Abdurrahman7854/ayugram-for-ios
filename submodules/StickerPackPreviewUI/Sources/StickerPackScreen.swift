@@ -1846,29 +1846,29 @@ private final class StickerPackContainer: ASDisplayNode {
         var authorName = ""
         switch authorPeer {
         case let .user(user):
-            if !user.firstName.isEmpty {
-                authorName = user.firstName
+            if !(user.firstName?.isEmpty ?? true) {
+                authorName = user.firstName ?? ""
             }
-            if !user.lastName.isEmpty {
-                authorName += authorName.isEmpty ? user.lastName : " \(user.lastName)"
+            if !(user.lastName?.isEmpty ?? true) {
+                authorName += authorName.isEmpty ? (user.lastName ?? "") : " \(user.lastName ?? "")"
             }
             if authorName.isEmpty, let username = user.username {
                 authorName = "@\(username)"
             }
         case let .channel(channel):
-            if !channel.title.isEmpty {
-                authorName = channel.title
+            if !(channel.title?.isEmpty ?? true) {
+                authorName = channel.title ?? ""
             }
             if authorName.isEmpty, let username = channel.username {
                 authorName = "@\(username)"
             }
         case let .legacyGroup(group):
-            if !group.title.isEmpty {
-                authorName = group.title
+            if !(group.title?.isEmpty ?? true) {
+                authorName = group.title ?? ""
             }
         case let .community(community):
-            if !community.title.isEmpty {
-                authorName = community.title
+            if !(community.title?.isEmpty ?? true) {
+                authorName = community.title ?? ""
             }
         case .secretChat:
             break
