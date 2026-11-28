@@ -1712,9 +1712,8 @@ private final class StickerPackContainer: ASDisplayNode {
                    info.id.namespace == Namespaces.ItemCollection.CloudStickerPacks,
                    !info.shortName.isEmpty {
                     self.authorPeerDisposable?.dispose()
-                    self.authorPeerDisposable = self.context.engine.peers.resolvePeerByName(name: info.shortName, referrer: nil)
-                        |> deliverOnMainQueue
-                        |> start(next: { [weak self] result in
+                    self.authorPeerDisposable = (self.context.engine.peers.resolvePeerByName(name: info.shortName, referrer: nil)
+                        |> deliverOnMainQueue).start(next: { [weak self] result in
                             guard let strongSelf = self else { return }
                             switch result {
                             case .result(let peer):
@@ -1856,19 +1855,19 @@ private final class StickerPackContainer: ASDisplayNode {
                 authorName = "@\(username)"
             }
         case let .channel(channel):
-            if !(channel.title?.isEmpty ?? true) {
-                authorName = channel.title ?? ""
+            if !channel.title.isEmpty {
+                authorName = channel.title
             }
             if authorName.isEmpty, let username = channel.username {
                 authorName = "@\(username)"
             }
         case let .legacyGroup(group):
-            if !(group.title?.isEmpty ?? true) {
-                authorName = group.title ?? ""
+            if !group.title.isEmpty {
+                authorName = group.title
             }
         case let .community(community):
-            if !(community.title?.isEmpty ?? true) {
-                authorName = community.title ?? ""
+            if !community.title.isEmpty {
+                authorName = community.title
             }
         case .secretChat:
             break
