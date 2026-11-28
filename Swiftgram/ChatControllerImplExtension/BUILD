@@ -128,8 +128,7 @@ swift_library(
         "//submodules/AudioWaveform:AudioWaveform",
         "//submodules/PeerNameColorScreen:PeerNameColorScreen",
         "//submodules/ChatEmptyNode:ChatEmptyNode",
-        "//submodules/ChatMediaInputStickerGridItem:ChatMediaInputStickerGridItem",
-        "//submodules/TelegramUI/Components/Ads/AdsInfoScreen:AdsInfoScreen",
+                "//submodules/TelegramUI/Components/Ads/AdsInfoScreen:AdsInfoScreen",
     ],
     visibility = [
         "//visibility:public",
