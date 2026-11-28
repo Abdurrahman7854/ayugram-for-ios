@@ -187,7 +187,7 @@ def build(source, ci, output, env):
                             b'build --action_env=PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin\n'
                             b'build --//Telegram:disableProvisioningProfiles=true\n'
                             b'build --features=disable_legacy_signing\n'
-                            b'build --jobs=2\n'
+                            b'build --jobs=1\n'
                             b'build --worker_max_instances=SwiftCompile=1\n'
                             # A module with many warnings can exceed Bazel's 1 MB output cap,
                             # which hides its compile errors from the log.

@@ -121,6 +121,13 @@ jobs:
           fi
           ccache --version
 
+      - name: Add swap (prevent OOM on 7GB runners)
+        run: |
+          sudo /bin/dd if=/dev/zero of=/swapfile bs=1m count=8192
+          sudo /sbin/mkswap /swapfile
+          sudo /sbin/swapon /swapfile
+          sysctl vm.swappiness=10
+
       - name: Restore Bazel cache
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
