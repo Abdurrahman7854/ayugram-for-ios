@@ -2017,7 +2017,14 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             strongSelf.automaticDownload = automaticDownload
                             strongSelf.preferredStoryHighQuality = associatedData.preferredStoryHighQuality
                             strongSelf.showSensitiveContent = associatedData.showSensitiveContent
-                            strongSelf.isGifWithControls = shouldCreateVideoNodeForGif
+                            // Recompute shouldCreateVideoNodeForGif since it's not captured in this closure
+                            let gifControlsEnabled = AyuGramSettings.shared.extra.gifControls
+                            let isSecretMedia = strongSelf.message.containsSecretMedia
+                            if let file = strongSelf.media as? TelegramMediaFile {
+                                strongSelf.isGifWithControls = gifControlsEnabled && file.isAnimated && !file.isVideoSticker && !file.isAnimatedSticker && !isSecretMedia
+                            } else {
+                                strongSelf.isGifWithControls = false
+                            }
                             
                             #if DEBUG && false
                             if strongSelf.testDeferHLSMedia && maybeRestoreHLSMedia && strongSelf.deferHLSMediaTimer == nil {
@@ -3120,7 +3127,7 @@ public final class ChatMessageInteractiveMediaNode: ASDisplayNode, GalleryItemTr
                             switch playerStatus.status {
                             case .playing:
                                 state = .pause(messageTheme.mediaOverlayControlColors.foregroundColor)
-                            case .paused, .stalled:
+                            case .paused:
                                 state = .play(messageTheme.mediaOverlayControlColors.foregroundColor)
                             case .buffering:
                                 state = .progress(color: messageTheme.mediaOverlayControlColors.foregroundColor, lineWidth: nil, value: nil, cancelEnabled: false, animateRotation: true)
