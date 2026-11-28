@@ -6,7 +6,6 @@ import TelegramCore
 import TelegramPresentationData
 import AccountContext
 import ChatControllerInteraction
-import Postbox
 import TelegramUIPreferences
 import ChatMessageItem
 import ChatMessageBubbleContentNode
@@ -172,7 +171,8 @@ private class AyuGramMessageBubbleView: UIView {
 
         // Add media placeholder if needed
         for media in message.media {
-            if media is TelegramMediaImage {
+            switch media {
+            case .image:
                 let imageView = UIImageView()
                 imageView.contentMode = .scaleAspectFill
                 imageView.clipsToBounds = true
@@ -189,46 +189,50 @@ private class AyuGramMessageBubbleView: UIView {
                     imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12)
                 ])
                 break
-            } else if let file = media as? TelegramMediaFile, file.isVideo {
-                let imageView = UIImageView()
-                imageView.contentMode = .scaleAspectFill
-                imageView.clipsToBounds = true
-                imageView.layer.cornerRadius = 8
-                imageView.backgroundColor = UIColor.gray.withAlphaComponent(0.3)
-                imageView.translatesAutoresizingMaskIntoConstraints = false
-                addSubview(imageView)
+            case .file(let file):
+                if file.isVideo {
+                    let imageView = UIImageView()
+                    imageView.contentMode = .scaleAspectFill
+                    imageView.clipsToBounds = true
+                    imageView.layer.cornerRadius = 8
+                    imageView.backgroundColor = UIColor.gray.withAlphaComponent(0.3)
+                    imageView.translatesAutoresizingMaskIntoConstraints = false
+                    addSubview(imageView)
 
-                // Add play icon
-                let playIcon = UIImageView(image: UIImage(systemName: "play.circle.fill")?.withTintColor(.white, renderingMode: .alwaysOriginal))
-                playIcon.translatesAutoresizingMaskIntoConstraints = false
-                addSubview(playIcon)
+                    // Add play icon
+                    let playIcon = UIImageView(image: UIImage(systemName: "play.circle.fill")?.withTintColor(.white, renderingMode: .alwaysOriginal))
+                    playIcon.translatesAutoresizingMaskIntoConstraints = false
+                    addSubview(playIcon)
 
-                NSLayoutConstraint.activate([
-                    imageView.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-                    imageView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
-                    imageView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
-                    imageView.heightAnchor.constraint(equalToConstant: 200),
-                    imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
-                    playIcon.centerXAnchor.constraint(equalTo: imageView.centerXAnchor),
-                    playIcon.centerYAnchor.constraint(equalTo: imageView.centerYAnchor),
-                    playIcon.widthAnchor.constraint(equalToConstant: 60),
-                    playIcon.heightAnchor.constraint(equalToConstant: 60)
-                ])
-                break
-            } else if let file = media as? TelegramMediaFile, file.isSticker {
-                let imageView = UIImageView()
-                imageView.contentMode = .scaleAspectFit
-                imageView.clipsToBounds = true
-                imageView.translatesAutoresizingMaskIntoConstraints = false
-                addSubview(imageView)
+                    NSLayoutConstraint.activate([
+                        imageView.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+                        imageView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 12),
+                        imageView.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -12),
+                        imageView.heightAnchor.constraint(equalToConstant: 200),
+                        imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12),
+                        playIcon.centerXAnchor.constraint(equalTo: imageView.centerXAnchor),
+                        playIcon.centerYAnchor.constraint(equalTo: imageView.centerYAnchor),
+                        playIcon.widthAnchor.constraint(equalToConstant: 60),
+                        playIcon.heightAnchor.constraint(equalToConstant: 60)
+                    ])
+                    break
+                } else if file.isSticker {
+                    let imageView = UIImageView()
+                    imageView.contentMode = .scaleAspectFit
+                    imageView.clipsToBounds = true
+                    imageView.translatesAutoresizingMaskIntoConstraints = false
+                    addSubview(imageView)
 
-                NSLayoutConstraint.activate([
-                    imageView.topAnchor.constraint(equalTo: topAnchor, constant: 12),
-                    imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
-                    imageView.widthAnchor.constraint(lessThanOrEqualToConstant: 200),
-                    imageView.heightAnchor.constraint(lessThanOrEqualToConstant: 200),
-                    imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12)
-                ])
+                    NSLayoutConstraint.activate([
+                        imageView.topAnchor.constraint(equalTo: topAnchor, constant: 12),
+                        imageView.centerXAnchor.constraint(equalTo: centerXAnchor),
+                        imageView.widthAnchor.constraint(lessThanOrEqualToConstant: 200),
+                        imageView.heightAnchor.constraint(lessThanOrEqualToConstant: 200),
+                        imageView.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -12)
+                    ])
+                    break
+                }
+            default:
                 break
             }
         }
