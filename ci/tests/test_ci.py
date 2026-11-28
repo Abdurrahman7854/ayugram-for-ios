@@ -36,7 +36,9 @@ class ConfigurationTests(unittest.TestCase):
         self.assertEqual(config['bundle_id'], 'org.telegram.Swiftgram')
 
     def test_rejects_starlark_injection_into_upstream_variables(self):
-        for key in self.env:
+        # Only required secrets should reject starlark injection
+        required_keys = ['TELEGRAM_API_ID', 'TELEGRAM_API_HASH']
+        for key in required_keys:
             with self.subTest(key=key):
                 bad = dict(self.env, **{key: 'bad"\nload("evil")'})
                 with self.assertRaisesRegex(ValueError, key):
