@@ -123,9 +123,9 @@ jobs:
 
       - name: Add swap (prevent OOM on 7GB runners)
         run: |
-          sudo /bin/dd if=/dev/zero of=/tmp/swapfile bs=1m count=8192
-          sudo /sbin/mkswap /tmp/swapfile
-          sudo /sbin/swapon /tmp/swapfile
+          sudo /bin/dd if=/dev/zero of=/private/var/vm/swapfile bs=1m count=8192
+          sudo chmod 600 /private/var/vm/swapfile
+          # macOS manages swap automatically; just ensure space exists
           sysctl vm.swappiness=10
 
       - name: Restore Bazel cache
