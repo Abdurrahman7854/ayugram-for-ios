@@ -126,7 +126,7 @@ swift_library(
         "//submodules/VideoMessageCameraScreen:VideoMessageCameraScreen",
         "//submodules/TopMessageReactions:TopMessageReactions",
         "//submodules/AudioWaveform:AudioWaveform",
-        //submodules/PeerNameColorScreen:PeerNameColorScreen",
+        "//submodules/PeerNameColorScreen:PeerNameColorScreen",
         "//submodules/TelegramUI/Components/Ads/AdsInfoScreen:AdsInfoScreen",
     ],
     visibility = [
