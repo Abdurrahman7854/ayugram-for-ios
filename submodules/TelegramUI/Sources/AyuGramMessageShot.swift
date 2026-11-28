@@ -170,7 +170,7 @@ private class AyuGramMessageBubbleView: UIView {
         }
 
         // Add media placeholder if needed
-        for media in message.media {
+        for media in message.engineMedia {
             switch media {
             case .image:
                 let imageView = UIImageView()
